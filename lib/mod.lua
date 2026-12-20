@@ -1,4 +1,4 @@
--- scriptcat 1.1: categorized script launcher (norns mod)
+-- scriptcat 1.2: categorized script launcher (norns mod)
 --
 -- adds a "scriptcat" page under SYSTEM > MODS.
 --
@@ -12,7 +12,7 @@
 -- top screen
 --   recent         last scripts you launched
 --   <categories>   K3 = scripts in category (K3 on a script loads it)
---   + assign scripts, + manage categories
+--   + assign scripts, + manage categories, ? help (full how-to)
 -- inside a category (last entries in the list)
 --   * add scripts      tick scripts from your full list
 --   * remove scripts   remove-mode: K3 on a script takes it out
@@ -281,6 +281,49 @@ local function open_info(key)
   m.page = "info"
 end
 
+local HELP = {
+  "HOW TO USE",
+  "E2: scroll one item",
+  "E3: jump to next letter in script lists, 5 items in other lists",
+  "K3: open / load / tick",
+  "K2: back (leaves at top screen)",
+  "Hold K2 + K3 on a script: read its description",
+  "",
+  "TOP SCREEN",
+  "recent: your last 8 launched scripts",
+  "category: K3 opens it, K3 on a script loads it",
+  "+ assign scripts: pick a script, tick its categories",
+  "+ manage categories: add, rename, move, delete",
+  "",
+  "INSIDE A CATEGORY",
+  "* add scripts: tick scripts to put in this category",
+  "* remove scripts: K3 turns on remove mode, K3 on a script takes it out, K3 on done removing to finish",
+  "Removing only changes the tag. The script stays on your norns.",
+  "",
+  "MANAGE CATEGORIES",
+  "+ new category: type a name",
+  "pick a category: rename, move up, move down, delete",
+  "Deleting a category never deletes scripts. Only the category and its tags go.",
+  "",
+  "TEXT ENTRY",
+  "E2 moves cursor, E3 changes letter, K2 deletes a letter (cancels when empty), K3 confirms",
+  "",
+  "IF AN ERROR SHOWS",
+  "K3 resets to the top screen, K2 leaves the menu",
+  "",
+  "SAVED DATA",
+  "dust/data/scriptcat/categories.data",
+  "and a backup of last session: categories.data.bak",
+}
+
+local function open_help()
+  local lines = {}
+  for _, l in ipairs(HELP) do wrap(l, lines) end
+  m.info = { key = "HELP", lines = lines, scroll = 0, help = true,
+             back = m.page, back_pos = m.pos }
+  m.page = "info"
+end
+
 ------------------------------------------------------------ text entry
 
 local function start_edit(mode, initial)
@@ -356,6 +399,7 @@ local function cats_entries()
   end
   table.insert(e, { label = "+ assign scripts", kind = "assign" })
   table.insert(e, { label = "+ manage categories", kind = "manage" })
+  table.insert(e, { label = "? help", kind = "help" })
   return e
 end
 
@@ -404,7 +448,7 @@ local function current_list()
   elseif m.page == "catmenu" then
     return {
       "rename", "move up", "move down",
-      m.confirm and "really delete? K3" or "delete",
+      m.confirm and "sure? scripts stay" or "delete category",
     }
   end
   return {}
@@ -553,6 +597,8 @@ local function do_k3()
       m.page, m.pos = "all", 1
     elseif e.kind == "manage" then
       m.page, m.pos = "manage", 1
+    elseif e.kind == "help" then
+      open_help()
     end
 
   elseif m.page == "scripts" then
@@ -609,6 +655,7 @@ local function do_k3()
     end
 
   elseif m.page == "info" then
+    if m.info.help then return end
     local back = m.info.back
     local key, pos = m.info.key, m.info.back_pos
     launch(key, back == "scripts" and remember_here(pos) or nil)
